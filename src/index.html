@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pix QA Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f4;color:#163039;font:16px system-ui,sans-serif}header{background:#113b40;color:white;padding:22px 7vw;display:flex;justify-content:space-between;align-items:center}main{max-width:800px;margin:32px auto;padding:0 20px}section{background:white;padding:24px;border-radius:14px;margin:16px 0;border:1px solid #dbe5e7}h1,h2{margin:0 0 14px}h1{font-size:24px}h2{font-size:19px}label{display:block;margin:16px 0 5px}input{width:100%;padding:12px;border:1px solid #a5b9bc;border-radius:7px;font:inherit}button{background:#107e76;color:white;border:0;border-radius:7px;padding:12px 16px;font:600 15px system-ui;cursor:pointer;margin-top:17px}button:disabled{opacity:.5}#balance{font-size:30px;font-weight:700}#result{color:#194f49;white-space:pre-wrap}li{padding:10px 0;border-bottom:1px solid #e6eded}small{color:#a5d4d0}
+</style></head>
+<body><header><h1>Pix QA Lab</h1><small>Ambiente simulado</small></header>
+<main><section><h2>Saldo disponível</h2><div id="balance" aria-live="polite">Carregando...</div></section>
+<section><h2>Nova transferência</h2><form id="transfer">
+<label for="key">Chave Pix</label><input id="key" name="key" placeholder="destino@example.test" required>
+<label for="amount">Valor (R$)</label><input id="amount" name="amount" type="number" min="0.01" step="0.01" required>
+<button type="submit">Enviar Pix</button></form><p id="result" role="status"></p></section>
+<section><h2>Histórico</h2><ul id="history"></ul></section>
+</main>
+<script type="module">
+const format = n => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n/100);
+const result = document.querySelector('#result');
+async function refresh(){
+  const [account,history] = await Promise.all(['/api/account','/api/pix'].map(async url => (await fetch(url)).json()));
+  document.querySelector('#balance').textContent = format(account.balance);
+  const list = document.querySelector('#history'); list.replaceChildren();
+  for (const item of history) {
+    const row = document.createElement('li'); row.textContent = item.key + ' • ' + format(item.amount) + ' • ' + (item.status === 'REFUNDED' ? 'Devolvido' : 'Concluído');
+    if(item.status !== 'REFUNDED') {
+      const btn = document.createElement('button'); btn.textContent='Devolver'; btn.addEventListener('click',async()=>{
+        const response=await fetch('/api/pix/'+item.id+'/refund',{method:'POST'});
+        result.textContent=response.ok?'Pix devolvido com sucesso.':(await response.json()).message;
+        await refresh();
+      }); row.append(' ',btn);
+    } list.append(row);
+  }
+}
+document.querySelector('#transfer').addEventListener('submit', async event => {
+  event.preventDefault(); const btn=event.target.querySelector('button'); btn.disabled=true;
+  try {
+    const response=await fetch('/api/pix',{method:'POST',headers:{'content-type':'application/json','idempotency-key':crypto.randomUUID()},body:JSON.stringify({key:document.querySelector('#key').value,amount:Math.round(Number(document.querySelector('#amount').value)*100)})});
+    const data=await response.json(); result.textContent=response.ok?'Pix enviado com sucesso.':data.message;
+    await refresh();
+  } catch {result.textContent='Não foi possível enviar o Pix.';} finally {btn.disabled=false;}
+}); refresh();
+</script></body></html>
