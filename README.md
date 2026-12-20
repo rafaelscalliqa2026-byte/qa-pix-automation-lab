@@ -63,7 +63,7 @@ Use a chave fictícia `destino@example.test`. Saldo inicial: R$ 2.500. O estado 
 | E2E browser | 2 |
 | Total automatizado | 14 |
 
-Resultado local: **14/14 testes aprovados**, lint e typecheck aprovados. Consulte [evidência de validação](docs/validacao-local.md). A execução remota ainda não foi verificada.
+Resultado local: **14/14 testes aprovados**, lint e typecheck aprovados. O primeiro workflow do GitHub Actions também concluiu com sucesso e disponibilizou o relatório Playwright: [ver execução e artefato](https://github.com/rafaelscalliqa2026-byte/qa-pix-automation-lab/actions/runs/50558061491).
 
 Veja a [estratégia e matriz de riscos](docs/estrategia.md), [cenários BDD](features/pix.feature), [coleção Postman](postman/pix.collection.json) e [prompts de IA](ai/prompts-qa.md). O Gherkin documenta o comportamento; não é uma suíte Cucumber executável.
 
