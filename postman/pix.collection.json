@@ -1,0 +1,100 @@
+{
+  "info": {
+    "name": "QA Pix Automation Lab",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3000"
+    },
+    {
+      "key": "requestId",
+      "value": "postman-demo-1"
+    },
+    {
+      "key": "transferId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Saldo",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/account",
+        "header": []
+      }
+    },
+    {
+      "name": "Transferir",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/pix",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{requestId}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"key\": \"destino@example.test\", \"amount\": 1000}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Transfer\u00eancia criada ou replay\", () => pm.expect([200,201]).to.include(pm.response.code));",
+              "if ([200,201].includes(pm.response.code)) pm.collectionVariables.set(\"transferId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hist\u00f3rico",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/pix",
+        "header": []
+      }
+    },
+    {
+      "name": "Devolver",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/pix/{{transferId}}/refund",
+        "header": []
+      }
+    },
+    {
+      "name": "Valor inv\u00e1lido",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/pix",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "invalid-example"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"key\": \"destino@example.test\", \"amount\": 0}"
+        }
+      }
+    }
+  ]
+}
